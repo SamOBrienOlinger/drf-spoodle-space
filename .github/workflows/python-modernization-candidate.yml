@@ -2,6 +2,8 @@ name: Python 3.12 and Django 5.2 candidate (not a deployment)
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [fix/production-readiness-api]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +41,7 @@ jobs:
           python -m pip install -r requirements-modernization.in
           python -m pip check
           python -m pip freeze > requirements-modernization.lock
+          git rev-parse HEAD > candidate-tested-commit.txt
       - name: Check Django configuration, migrations and API behavior
         run: |
           python manage.py check --settings=spoodle_space.modernization_test_settings
@@ -49,4 +52,6 @@ jobs:
         if: always()
         with:
           name: python-modernization-candidate-lock
-          path: requirements-modernization.lock
+          path: |
+            requirements-modernization.lock
+            candidate-tested-commit.txt
