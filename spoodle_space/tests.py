@@ -33,11 +33,12 @@ class JWTCookieAuthenticationTests(APITestCase):
     def test_login_is_not_blocked_by_session_csrf_authentication(self):
         client = APIClient(enforce_csrf_checks=True)
         client.login(username=self.username, password=self.password)
+        csrf = client.get('/csrf/').json()['csrfToken']
 
         response = client.post(
             '/dj-rest-auth/login/',
             {'username': self.username, 'password': self.password},
-            format='json',
+            format='json', HTTP_X_CSRFTOKEN=csrf,
         )
 
         self.assertEqual(response.status_code, 200)

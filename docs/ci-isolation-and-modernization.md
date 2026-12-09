@@ -22,3 +22,20 @@ reports the dependency audit separately; the candidate requirements are still
 ranges and are not an approved production lock. Review exact versions, security
 findings and migrations before promoting them. Do not deploy or migrate existing
 hosted data on the basis of CI.
+
+## Cookie authentication CSRF contract (coordinated frontend/backend change)
+
+The APIView callback is normally CSRF-exempt. ApiCsrfViewMiddleware now enforces
+Django's cookie/token verification on every unsafe DRF request, including login,
+registration, refresh and logout, while preserving default Django CSRF behavior
+for non-API views. The API additionally rejects hostile Origin/Referer and
+cross-site/same-site Fetch Metadata, independent of CORS allowlists. A direct
+API client must obtain the CSRF cookie and token from GET /csrf/ and send
+X-CSRFToken with writes. The token response is not cacheable, works without a
+valid JWT, and does not expose JWTs; production CSRF cookies are HttpOnly,
+Secure and SameSite=Lax. The first-party Node proxy validates the browser's
+external origin before translating it to the upstream origin. The frontend
+fetches the token through /api/csrf/ before writes. Do not deploy the backend
+alone against the old frontend. Verify both together on staging HTTPS,
+including expired access tokens, refresh and logout. No database or media
+migration is introduced.

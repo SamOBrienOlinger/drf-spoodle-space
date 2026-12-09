@@ -1,9 +1,10 @@
 from django.contrib import admin
 from django.urls import path, include
-from .views import root_route, logout_route
+from .views import root_route, logout_route, csrf_token
 
 urlpatterns = [
     path('', root_route),
+    path('csrf/', csrf_token),
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('dj-rest-auth/logout/', logout_route),
