@@ -48,6 +48,16 @@ jobs:
           python manage.py migrate --noinput --settings=spoodle_space.modernization_test_settings
           python manage.py test --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2
           python manage.py makemigrations --check --dry-run --settings=spoodle_space.modernization_test_settings
+      - name: Direct backend authentication security release gate
+        run: python manage.py test spoodle_space.security_release_checks --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2
+      - name: Audit resolved Python candidate (diagnostic, not release authorization)
+        if: always()
+        run: |
+          python -m venv /tmp/spoodle-audit
+          /tmp/spoodle-audit/bin/pip install pip-audit
+          if test -s requirements-modernization.lock; then
+            /tmp/spoodle-audit/bin/pip-audit --no-deps --disable-pip -r requirements-modernization.lock -f json -o python-candidate-audit.json
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,3 +65,4 @@ jobs:
           path: |
             requirements-modernization.lock
             candidate-tested-commit.txt
+            python-candidate-audit.json
