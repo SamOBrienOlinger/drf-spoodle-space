@@ -2,6 +2,7 @@ from pathlib import Path
 import os
 import re
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 import urllib.parse
 
 if os.path.exists('env.py'):
@@ -36,7 +37,9 @@ REST_USE_JWT = True
 JWT_AUTH_SECURE = True
 JWT_AUTH_COOKIE = 'my-app-auth'
 JWT_AUTH_REFRESH_COOKIE = 'my-refresh-token'
-JWT_AUTH_SAMESITE = 'None'
+# First-party proxy authentication does not need cross-site cookies.
+# Explicitly configure legacy direct-API clients only after a security review.
+JWT_AUTH_SAMESITE = os.environ.get('JWT_COOKIE_SAMESITE', 'Lax')
 
 REST_AUTH_SERIALIZERS = {
     'USER_DETAILS_SERIALIZER': 'spoodle_space.serializers.CurrentUserSerializer'
@@ -99,8 +102,11 @@ CORS_ALLOWED_ORIGINS = [origin for origin in CORS_ALLOWED_ORIGINS if origin]
 CORS_ALLOW_CREDENTIALS = True
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SAMESITE = 'None'
-SESSION_COOKIE_SAMESITE = 'None'
+# Heroku terminates HTTPS at its trusted router. Do not enable this on arbitrary hosts.
+if os.environ.get('DYNO') and not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
 
 CSRF_TRUSTED_ORIGINS = [
     "https://spoodle-space-pp5.herokuapp.com",
@@ -184,10 +190,14 @@ WSGI_APPLICATION = 'spoodle_space.wsgi.application'
 # Get the DATABASE_URL environment variable
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
+# Heroku's ephemeral filesystem must never silently become the production DB.
+if os.environ.get('DYNO') and not DEBUG and not DATABASE_URL:
+    raise ImproperlyConfigured('DATABASE_URL is required in Heroku production.')
+
 if DATABASE_URL: # This will be true if env.py loads DATABASE_URL
     # If DATABASE_URL is set, parse it.
     DATABASES = {
-        'default': dj_database_url.parse(DATABASE_URL)
+        'default': dj_database_url.parse(DATABASE_URL, ssl_require=bool(os.environ.get('DYNO') and not DEBUG))
     }
 else:
     # Fallback to SQLite for local development if DATABASE_URL is not found
