@@ -124,6 +124,7 @@ if parsed_gitpod_host:
 
 
 INSTALLED_APPS = [
+    'spoodle_space',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',

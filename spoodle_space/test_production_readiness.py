@@ -1,6 +1,6 @@
 from types import SimpleNamespace
-from unittest.mock import patch
 
+from django.core.management import get_commands
 from django.test import SimpleTestCase
 from spoodle_space.management.commands.production_readiness import configuration_errors
 
@@ -17,6 +17,9 @@ class ProductionReadinessConfigurationTests(SimpleTestCase):
         )
         config.update(overrides)
         return SimpleNamespace(**config)
+
+    def test_command_is_registered(self):
+        self.assertIn('production_readiness', get_commands())
 
     def test_valid_configuration(self):
         env = dict(SECRET_KEY="fixture", DATABASE_URL="fixture", CLOUDINARY_URL="fixture")

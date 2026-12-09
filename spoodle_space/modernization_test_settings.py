@@ -1,0 +1,11 @@
+"""Isolated test-only settings for the dependency modernization candidate."""
+from .modernization_settings import *
+from .test_settings import (
+    SECRET_KEY, DATABASES, MEDIA_ROOT, PASSWORD_HASHERS,
+    ALLOWED_HOSTS, EMAIL_BACKEND,
+)
+
+STORAGES = dict(STORAGES)
+STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+# Existing tests use synthetic usernames; avoid sharing an external rate-limit cache.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

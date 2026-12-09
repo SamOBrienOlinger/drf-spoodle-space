@@ -19,7 +19,9 @@ def configuration_errors(config, environ):
         errors.append("The default database must be PostgreSQL")
     if not environ.get("CLOUDINARY_URL"):
         errors.append("CLOUDINARY_URL is not configured")
-    if config.DEFAULT_FILE_STORAGE != "cloudinary_storage.storage.MediaCloudinaryStorage":
+    storage_config = getattr(config, "STORAGES", None)
+    media_backend = (storage_config or {}).get("default", {}).get("BACKEND") or getattr(config, "DEFAULT_FILE_STORAGE", None)
+    if media_backend != "cloudinary_storage.storage.MediaCloudinaryStorage":
         errors.append("Cloudinary must be the configured media storage")
     if not (config.JWT_AUTH_SECURE and config.CSRF_COOKIE_SECURE and config.SESSION_COOKIE_SECURE):
         errors.append("JWT, CSRF and session cookies must require HTTPS")
