@@ -13,7 +13,7 @@ class TestEnvironmentIsolationTests(SimpleTestCase):
         }
 
     def test_explicit_local_postgres_allowed(self):
-        require_test_database(self.safe, e22=False) if False else require_test_database(self.safe, e2e=True)
+        require_test_database(self.safe, e2e=True)
 
     def test_hosted_and_misdirected_databases_rejected(self):
         for url in (

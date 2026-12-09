@@ -4,6 +4,8 @@ from .test_environment import require_test_database
 require_test_database(os.environ)
 
 from .settings import *
+# env.py, if present, must not reintroduce a hosted configuration.
+require_test_database(os.environ)
 import dj_database_url
 import tempfile
 import atexit

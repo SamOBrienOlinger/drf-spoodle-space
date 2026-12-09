@@ -4,6 +4,7 @@ from .test_environment import require_test_database
 require_test_database(os.environ, required=True)
 
 from .modernization_settings import *
+require_test_database(os.environ, required=True)
 from .test_settings import (
     SECRET_KEY, DATABASES, MEDIA_ROOT, PASSWORD_HASHERS,
     ALLOWED_HOSTS, EMAIL_BACKEND,

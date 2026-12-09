@@ -55,9 +55,17 @@ jobs:
         run: |
           python -m venv /tmp/spoodle-audit
           /tmp/spoodle-audit/bin/pip install pip-audit
+          set +e
+          /tmp/spoodle-audit/bin/pip-audit --no-deps --disable-pip -r requirements.txt -f json -o python-legacy-audit.json
+          legacy_status=$?
+          candidate_status=2
           if test -s requirements-modernization.lock; then
             /tmp/spoodle-audit/bin/pip-audit --no-deps --disable-pip -r requirements-modernization.lock -f json -o python-candidate-audit.json
+            candidate_status=$?
           fi
+          set -e
+          printf 'legacy=%s\ncandidate=%s\n' "$legacy_status" "$candidate_status" > python-audit-status.txt
+          test "$legacy_status" -eq 0 && test "$candidate_status" -eq 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,3 +74,5 @@ jobs:
             requirements-modernization.lock
             candidate-tested-commit.txt
             python-candidate-audit.json
+            python-legacy-audit.json
+            python-audit-status.txt
