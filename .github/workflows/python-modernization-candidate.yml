@@ -55,7 +55,7 @@ jobs:
         if: always()
         run: |
           python -m venv /tmp/spoodle-audit
-          /tmp/spoodle-audit/bin/pip install pip-audit
+          /tmp/spoodle-audit/bin/pip install pip-audit==2.10.1
           /tmp/spoodle-audit/bin/python -m pip_audit --version
           /tmp/spoodle-audit/bin/python scripts/audit-dependencies.py
       - uses: actions/upload-artifact@v4

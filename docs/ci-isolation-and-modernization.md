@@ -52,3 +52,14 @@ production credentials or service access. Missing or incomplete audit reports
 are failures, not zero findings. If the candidate has advisories, patch the
 affected packages and repeat the integrated matrix. Legacy advisories must
 be documented as retirement blockers; do not deploy the obsolete lock.
+
+The first scan (frontend run 48594896253, audit artifact 16428536228) reported
+201 advisory entries across 14 legacy packages and 45 entries across two
+candidate packages: DRF 3.17.2 (3 entries) and Pillow 12.3.0 (42 entries).
+Counts are raw scanner entries, not deduplicated CVEs or severity rankings.
+The audit's fixed versions were DRF 3.18.2 and Pillow 13.0.0; this patch
+updates both candidate pins and the candidate input ranges. Pillow is a
+major-version change; require actual image validation, upload, download,
+browser rendering, migration, ownership and CSRF tests before promotion.
+The old production requirements remain unchanged. A new complete audit and
+functional matrix must confirm the new lock; do not infer safety from pins.

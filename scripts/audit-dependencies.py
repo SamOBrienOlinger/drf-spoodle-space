@@ -35,7 +35,15 @@ for label, filename in (("legacy", "requirements.txt"),
     except (OSError, ValueError, KeyError, TypeError):
         summary[label] = {"exit": result.returncode, "complete": False,
                           "error": "No valid scanner report"}
-    print(label + ": " + json.dumps(summary[label], ensure_ascii=True))
+    # Keep full evidence in artifacts rather than repeating advisory descriptions
+    # and aliases in CI stdout. Report raw scanner entries, not unique CVEs.
+    from collections import Counter
+    counts = Counter(v["package"] for v in summary[label].get("vulnerabilities", []))
+    print(label + ": " + json.dumps({
+        "complete": summary[label]["complete"],
+        "findings": summary[label].get("findings"),
+        "packages": dict(counts)
+    }, ensure_ascii=True))
 (OUT / "python-audit-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 # Fail closed on incomplete scans and candidate findings. The legacy report
 # is an explicit retirement risk, not a reason to block candidate testing.
