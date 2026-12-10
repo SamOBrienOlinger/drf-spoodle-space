@@ -39,3 +39,16 @@ fetches the token through /api/csrf/ before writes. Do not deploy the backend
 alone against the old frontend. Verify both together on staging HTTPS,
 including expired access tokens, refresh and logout. No database or media
 migration is introduced.
+
+## Dependency security remediation (10 December 2026)
+
+The candidate lock is the exact Python 3.12 dependency snapshot from successful
+integration run 48351420384, artifact 16305829900, backend c804a72. SHA-256:
+3f73589c67b6249212423dade1a9a1a449521a626b5c9f95ec9ac9ceafa45a39.
+This is a candidate-only pin; requirements.txt remains unchanged until
+coordinated release approval. A complete audit of both locks is required before
+promoting the new stack. The scanner runs independently of Django with no
+production credentials or service access. Missing or incomplete audit reports
+are failures, not zero findings. If the candidate has advisories, patch the
+affected packages and repeat the integrated matrix. Legacy advisories must
+be documented as retirement blockers; do not deploy the obsolete lock.

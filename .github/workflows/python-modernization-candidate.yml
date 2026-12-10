@@ -38,9 +38,10 @@ jobs:
           python-version: '3.12'
       - name: Resolve candidate requirements
         run: |
-          python -m pip install -r requirements-modernization.in
+          python -m pip install -r requirements-modernization.lock
           python -m pip check
-          python -m pip freeze > requirements-modernization.lock
+          python -m pip freeze > candidate-resolved.txt
+          diff -u <(sort -f requirements-modernization.lock) <(sort -f candidate-resolved.txt)
           git rev-parse HEAD > candidate-tested-commit.txt
       - name: Check Django configuration, migrations and API behavior
         run: |
@@ -50,29 +51,19 @@ jobs:
           python manage.py makemigrations --check --dry-run --settings=spoodle_space.modernization_test_settings
       - name: Direct backend authentication security release gate
         run: python manage.py test spoodle_space.security_release_checks --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2
-      - name: Audit resolved Python candidate (diagnostic, not release authorization)
+      - name: Audit both pinned Python dependency sets
         if: always()
         run: |
           python -m venv /tmp/spoodle-audit
           /tmp/spoodle-audit/bin/pip install pip-audit
-          set +e
-          /tmp/spoodle-audit/bin/pip-audit --no-deps --disable-pip -r requirements.txt -f json -o python-legacy-audit.json
-          legacy_status=$?
-          candidate_status=2
-          if test -s requirements-modernization.lock; then
-            /tmp/spoodle-audit/bin/pip-audit --no-deps --disable-pip -r requirements-modernization.lock -f json -o python-candidate-audit.json
-            candidate_status=$?
-          fi
-          set -e
-          printf 'legacy=%s\ncandidate=%s\n' "$legacy_status" "$candidate_status" > python-audit-status.txt
-          test "$legacy_status" -eq 0 && test "$candidate_status" -eq 0
+          /tmp/spoodle-audit/bin/python -m pip_audit --version
+          /tmp/spoodle-audit/bin/python scripts/audit-dependencies.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: python-modernization-candidate-lock
           path: |
             requirements-modernization.lock
+            candidate-resolved.txt
             candidate-tested-commit.txt
-            python-candidate-audit.json
-            python-legacy-audit.json
-            python-audit-status.txt
+            dependency-audit/
