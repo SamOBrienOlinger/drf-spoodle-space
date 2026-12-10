@@ -12,6 +12,14 @@ STORAGES = {
 del DEFAULT_FILE_STORAGE
 del STATICFILES_STORAGE
 
+# Cloudinary stores media only. Its legacy collectstatic override expects the
+# removed STATICFILES_STORAGE setting and skips copying WhiteNoise assets.
+# Give Django's staticfiles command precedence, keeping media in Cloudinary.
+INSTALLED_APPS = list(INSTALLED_APPS)
+INSTALLED_APPS.remove("cloudinary_storage")
+INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles") + 1,
+                      "cloudinary_storage")
+
 # dj-rest-auth >= 3 reads its configuration from this dictionary.
 REST_AUTH = {
     "USE_JWT": REST_USE_JWT,

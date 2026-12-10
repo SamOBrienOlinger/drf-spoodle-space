@@ -46,6 +46,9 @@ jobs:
           git rev-parse HEAD > candidate-tested-commit.txt
       - name: Check Django configuration, migrations and API behavior
         run: |
+          python manage.py collectstatic --noinput --settings=spoodle_space.modernization_settings
+          test -s staticfiles/admin/css/base.css
+          python manage.py check --deploy --settings=spoodle_space.modernization_settings
           python manage.py check --settings=spoodle_space.modernization_test_settings
           python manage.py migrate --noinput --settings=spoodle_space.modernization_test_settings
           python manage.py test --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2

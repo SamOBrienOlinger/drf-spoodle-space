@@ -106,6 +106,7 @@ SESSION_COOKIE_SECURE = True
 # Heroku terminates HTTPS at its trusted router. Do not enable this on arbitrary hosts.
 if os.environ.get('DYNO') and not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
 CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SAMESITE = 'Lax'
 
