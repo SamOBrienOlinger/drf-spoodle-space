@@ -1,0 +1,73 @@
+name: Python 3.12 and Django 5.2 release verification (not a deployment)
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/production-readiness-api]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: spoodle_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/spoodle_test
+      SECRET_KEY: ci-only-modernization-candidate
+      CLOUDINARY_URL: cloudinary://ci-key:ci-secret@ci-cloud
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Resolve candidate requirements
+        run: |
+          cmp requirements.txt requirements-modernization.lock
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m pip freeze > candidate-resolved.txt
+          diff -u <(sort -f requirements-modernization.lock) <(sort -f candidate-resolved.txt)
+          git rev-parse HEAD > candidate-tested-commit.txt
+      - name: Check Django configuration, migrations and API behavior
+        run: |
+          python manage.py collectstatic --noinput --settings=spoodle_space.modernization_settings
+          test -s staticfiles/admin/css/base.css
+          python manage.py check --deploy --settings=spoodle_space.modernization_settings
+          python manage.py check --settings=spoodle_space.modernization_test_settings
+          python manage.py migrate --noinput --settings=spoodle_space.modernization_test_settings
+          python manage.py test --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2
+          python manage.py makemigrations --check --dry-run --settings=spoodle_space.modernization_test_settings
+      - name: Direct backend authentication security release gate
+        run: python manage.py test spoodle_space.security_release_checks --settings=spoodle_space.modernization_test_settings --noinput --verbosity 2
+      - name: Audit both pinned Python dependency sets
+        if: always()
+        run: |
+          python -m venv /tmp/spoodle-audit
+          /tmp/spoodle-audit/bin/pip install pip-audit==2.10.1
+          /tmp/spoodle-audit/bin/python -m pip_audit --version
+          /tmp/spoodle-audit/bin/python scripts/audit-dependencies.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-modernization-candidate-lock
+          path: |
+            requirements-modernization.lock
+            candidate-resolved.txt
+            candidate-tested-commit.txt
+            dependency-audit/

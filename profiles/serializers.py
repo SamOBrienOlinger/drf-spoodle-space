@@ -10,6 +10,7 @@ from followers.models import Follower
 class ProfileSerializer(serializers.ModelSerializer):
     image = CommunityImageField(required=False)
     owner = serializers.ReadOnlyField(source='owner.username')
+    owner_id = serializers.ReadOnlyField()
     is_owner = serializers.SerializerMethodField()
     following_id = serializers.SerializerMethodField()
     dog_profile = serializers.SerializerMethodField()
@@ -53,7 +54,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
         fields = [
-            'id', 'owner', 'created_at', 'updated_at', 'name',
+            'id', 'owner', 'owner_id', 'created_at', 'updated_at', 'name',
             'content', 'image', 'is_owner', 'following_id',
             'posts_count', 'followers_count', 'following_count', 'dog_profile',
             'dog_health', 'dog_danger'

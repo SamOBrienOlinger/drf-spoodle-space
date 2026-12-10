@@ -33,11 +33,12 @@ class JWTCookieAuthenticationTests(APITestCase):
     def test_login_is_not_blocked_by_session_csrf_authentication(self):
         client = APIClient(enforce_csrf_checks=True)
         client.login(username=self.username, password=self.password)
+        csrf = client.get('/csrf/').json()['csrfToken']
 
         response = client.post(
             '/dj-rest-auth/login/',
             {'username': self.username, 'password': self.password},
-            format='json',
+            format='json', HTTP_X_CSRFTOKEN=csrf,
         )
 
         self.assertEqual(response.status_code, 200)
@@ -91,3 +92,21 @@ class JWTCookieAuthenticationTests(APITestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['username'], self.username)
+
+    @override_settings(JWT_AUTH_SECURE=True, JWT_AUTH_SAMESITE='Lax')
+    def test_production_login_cookie_flags(self):
+        response = self.login()
+        self.assertEqual(response.status_code, 200)
+        for name in ('my-app-auth', 'my-refresh-token'):
+            self.assertTrue(response.cookies[name]['secure'])
+            self.assertTrue(response.cookies[name]['httponly'])
+            self.assertEqual(response.cookies[name]['samesite'], 'Lax')
+
+    def test_logout_clears_both_cookie_names(self):
+        self.assertEqual(self.login().status_code, 200)
+        response = self.client.post('/dj-rest-auth/logout/', {}, format='json')
+        self.assertEqual(response.status_code, 200)
+        for name in ('my-app-auth', 'my-refresh-token'):
+            self.assertEqual(response.cookies[name].value, '')
+            self.assertEqual(str(response.cookies[name]['max-age']), '0')
+        self.assertEqual(self.client.get('/dj-rest-auth/user/').status_code, 401)
