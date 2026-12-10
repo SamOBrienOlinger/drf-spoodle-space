@@ -1,4 +1,4 @@
-name: Python 3.12 and Django 5.2 candidate (not a deployment)
+name: Python 3.12 and Django 5.2 release verification (not a deployment)
 on:
   pull_request:
     branches: [main]
@@ -38,7 +38,8 @@ jobs:
           python-version: '3.12'
       - name: Resolve candidate requirements
         run: |
-          python -m pip install -r requirements-modernization.lock
+          cmp requirements.txt requirements-modernization.lock
+          python -m pip install -r requirements.txt
           python -m pip check
           python -m pip freeze > candidate-resolved.txt
           diff -u <(sort -f requirements-modernization.lock) <(sort -f candidate-resolved.txt)

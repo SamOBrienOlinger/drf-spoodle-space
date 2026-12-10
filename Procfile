@@ -1,2 +1,2 @@
-release: python manage.py migrate
-web: gunicorn spoodle_space.wsgi --log-file -
+release: python manage.py production_readiness --pre-migration-check --check-cloudinary --settings=spoodle_space.modernization_settings && python manage.py migrate --noinput --settings=spoodle_space.modernization_settings && python manage.py production_readiness --settings=spoodle_space.modernization_settings
+web: gunicorn spoodle_space.wsgi --env DJANGO_SETTINGS_MODULE=spoodle_space.modernization_settings --log-file -

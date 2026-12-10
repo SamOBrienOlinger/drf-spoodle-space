@@ -63,3 +63,21 @@ major-version change; require actual image validation, upload, download,
 browser rendering, migration, ownership and CSRF tests before promotion.
 The old production requirements remain unchanged. A new complete audit and
 functional matrix must confirm the new lock; do not infer safety from pins.
+
+## Deployment manifest promotion (draft release preparation)
+
+The root requirements.txt now references the same exact audited package set as
+requirements-modernization.lock. Python runtime selection is 3.12 (latest
+available patch on the platform). The old requirements are archived as
+requirements-legacy.txt for isolated historical tests only. manage.py, WSGI
+and ASGI now default to modernization_settings; test commands must select
+the appropriate isolated settings explicitly. Heroku's web process also
+selects modern settings explicitly. Check any existing DJANGO_SETTINGS_MODULE
+configuration before build-time collectstatic; it must not select the legacy
+module. The release phase adds a read-only configuration/DB/Cloudinary probe
+before migrations, and checks final DB migration state afterwards. A successful
+probe is not evidence that a backup exists. Deploy only after confirming the
+actual target app, verified PostgreSQL backup, migration rehearsal, runtime,
+Cloudinary account and coordinated frontend/backend rollback plan. Release
+phase migrations can change the database even if the subsequent release
+fails; do not assume Heroku code rollback reverses schema changes.

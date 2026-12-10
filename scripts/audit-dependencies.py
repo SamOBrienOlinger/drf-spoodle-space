@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "dependency-audit"
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {}
-for label, filename in (("legacy", "requirements.txt"),
-                        ("candidate", "requirements-modernization.lock")):
+for label, filename in (("legacy", "requirements-legacy.txt"),
+                        ("candidate", "requirements.txt")):
     target = OUT / f"python-{label}-audit.json"
     result = subprocess.run([
         sys.executable, "-m", "pip_audit", "--no-deps", "--disable-pip",

@@ -1,7 +1,6 @@
-"""Django 5.2 / dj-rest-auth 7 compatibility candidate.
+"""Django 5.2 / dj-rest-auth 7 deployment settings.
 
-Only the explicitly selected CI job uses this settings module. The live
-settings and locked dependencies remain unchanged pending migration review.
+Selected by production entrypoints and explicitly isolated test modules.
 """
 from .settings import *
 

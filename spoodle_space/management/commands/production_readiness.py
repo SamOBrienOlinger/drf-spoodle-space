@@ -40,6 +40,9 @@ class Command(BaseCommand):
         parser.add_argument("--check-cloudinary", action="store_true",
                             help="Also make a read-only authenticated Cloudinary Admin API ping.")
 
+        parser.add_argument("--pre-migration-check", action="store_true",
+                            help="Read-only inspection before an explicitly approved release migration; pending migrations are reported, not applied.")
+
     def handle(self, *args, **options):
         failures = configuration_errors(settings, os.environ)
         if failures:
@@ -54,9 +57,14 @@ class Command(BaseCommand):
             pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
         except Exception:
             raise CommandError("PostgreSQL connection or migration inspection failed.") from None
-        if pending:
+        if pending and not options["pre_migration_check"]:
             raise CommandError("Unapplied migrations exist; inspect before release.")
-        self.stdout.write(self.style.SUCCESS("PostgreSQL reachable; no pending migrations."))
+        self.stdout.write(self.style.SUCCESS("PostgreSQL reachable."))
+        if pending:
+            self.stdout.write("Pending migrations: " + ", ".join(
+                migration.app_label + "." + migration.name for migration, _ in pending))
+        else:
+            self.stdout.write("No pending migrations.")
         if options["check_cloudinary"]:
             try:
                 from cloudinary import api
@@ -68,4 +76,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS("Cloudinary authenticated API reachable."))
         else:
             self.stdout.write("Cloudinary connectivity not tested; use --check-cloudinary.")
-        self.stdout.write("Readiness probe passed; browser/auth/upload verification is still required.")
+        if options["pre_migration_check"]:
+            self.stdout.write("Pre-migration probe passed; this is not final readiness or backup verification.")
+        else:
+            self.stdout.write("Readiness probe passed; browser/auth/upload verification is still required.")
